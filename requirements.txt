@@ -1,0 +1,3 @@
+Após adicionar o código .py:
+Instale todas as dependências necessárias.
+Execute o arquivo requirements_generator_py.py.

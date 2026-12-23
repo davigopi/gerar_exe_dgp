@@ -1,40 +1,31 @@
-# ==========================================
-# REGRAS DE PYTHON
-# ==========================================
-.venv/
+# Python & Executables
 venv/
 env/
 .env
 __pycache__/
 *.pyc
 *.pyo
-*.egg-info/
+senha.txt
+*.exe
 build/
 dist/
-senha.txt
-requirements.txt
-requirements_generator_py.py
 
-# ==========================================
-# REGRAS DE REACT NATIVE / NODE / JAVASCRIPT
-# ==========================================
+# Config & Secrets
+config.json
+secrets.json
+*.key
+*.pem
+
+# WhatsApp Web Auth & Cache / Node
 node_modules/
 .expo/
-dist/
+.wwebjs_auth/
+.wwebjs_cache/
 web-build/
-.bundle/
-vendor/bundle/
-*.metro-health-check*
-
-# Builds e Nativos (se gerados localmente)
 android/app/build/
-android/.gradle/
 ios/Pods/
-ios/build/
 
-# ==========================================
-# SISTEMA E IDEs
-# ==========================================
+# IDEs
 .DS_Store
 Thumbs.db
 .vscode/
