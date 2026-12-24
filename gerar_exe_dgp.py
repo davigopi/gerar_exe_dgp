@@ -126,14 +126,14 @@ def main():
             input("Pressione Enter para sair...")
             sys.exit(1)
 
-        subprocess.run(["python", -m, "pip", "install", "--upgrade", "pip"], capture_output=True)
-        subprocess.run(["python", -m, "pip", "install", "pyinstaller", "PySide6"], capture_output=True)
+        subprocess.run(["python", "-m", "pip", "install", "--upgrade", "pip"], capture_output=True)
+        subprocess.run(["python", "-m", "pip", "install", "pyinstaller", "PySide6"], capture_output=True)
 
         print("[2/4] Verificando dependencias (requirements.txt)...")
         req_file = current_dir / "requirements.txt"
         if req_file.exists():
             print("Instalando dependencias...")
-            subprocess.run(["python", -m, "pip", "install", "-r", "requirements.txt"], capture_output=True)
+            subprocess.run(["python", "-m", "pip", "install", "-r", "requirements.txt"], capture_output=True)
 
         print("[3/4] Compilando executavel...")
         spec_file = current_dir / f"{prog_name}.spec"
