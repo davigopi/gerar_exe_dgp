@@ -1,112 +1,182 @@
 # -*- coding: utf-8 -*-
 """
-===============================================================================
+==============================================================================
   GERADOR AUTOMATICO DE EXECUTAVEL (.EXE) - GERAR_EXE_PY_DGP.PY
-===============================================================================
+  Suporta projetos Python (PyInstaller) e JavaScript/Node.js (pkg)
+==============================================================================
 """
 
 import os
 import sys
 import subprocess
 import glob
+import shutil
 from pathlib import Path
 
 def main():
-    # 1. Obter o nome da pasta atual como nome do executável
     current_dir = Path.cwd()
     prog_name = current_dir.name
 
-    # 2. Detectar script principal terminado em _dgp.py (excluindo a própria ferramenta)
-    main_script = ""
-    all_dgp_files = list(current_dir.glob("*_dgp.py")) + list(current_dir.glob("**/*_dgp.py"))
-    dgp_files = [f for f in all_dgp_files if f.resolve() != Path(__file__).resolve()]
-    if dgp_files:
-        main_script = str(dgp_files[0].relative_to(current_dir))
-    else:
-        main_script = "git_dgp.py"
+    has_python = list(current_dir.glob("*.py"))
+    has_node = (current_dir / "package.json").exists() or list(current_dir.glob("*.js"))
 
     print("==========================================")
-    print(f"   GERADOR AUTOMATICO: {prog_name}.exe")
+    print(f"   GERADOR AUTOMATICO DE EXECUTAVEL")
+    print(f"   Projeto: {prog_name}")
     print("==========================================")
-    print(f"  Nome do executavel: {prog_name}.exe")
-    print(f"  Script principal:   {main_script}")
-    print("==========================================")
-    print()
 
-    resp = input("Deseja continuar com esse arquivo? [S / n / X (Sair)]: ").strip().lower()
-
-    if resp == 'x':
-        print("Operacao cancelada pelo usuario.")
-        sys.exit(0)
-    elif resp == 'n':
-        new_script = input("Digite o novo nome do script principal: ").strip()
-        if new_script:
-            main_script = new_script
-
-    print()
-    print("[1/4] Verificando Python e ferramentas...")
-    try:
-        subprocess.run(["python", "--version"], check=True, capture_output=True)
-    except Exception:
-        print("[ERRO] Python nao encontrado ou nao adicionado ao PATH!")
-        input("Pressione Enter para sair...")
-        sys.exit(1)
-
-    subprocess.run(["python", "-m", "pip", "install", "--upgrade", "pip"], capture_output=True)
-    subprocess.run(["python", "-m", "pip", "install", "pyinstaller", "PySide6"], capture_output=True)
-
-    print("[2/4] Verificando dependencias (requirements.txt)...")
-    req_file = current_dir / "requirements.txt"
-    if req_file.exists():
-        print("Instalando dependencias do requirements.txt...")
-        subprocess.run(["python", "-m", "pip", "install", "-r", "requirements.txt"], capture_output=True)
+    mode = "python"
+    if has_python and has_node:
+        print(" [1] Python (PyInstaller)")
+        print(" [2] JavaScript / Node.js (pkg)")
+        escolha = input("Escolha o tipo de projeto para gerar o .exe [1/2] (Padrao: 1): ").strip()
+        if escolha == "2":
+            mode = "node"
+    elif has_node and not has_python:
+        mode = "node"
     else:
-        print("Sem requirements.txt. Pulando...")
+        mode = "python"
 
-    print("[3/4] Compilando executavel...")
-    spec_file = current_dir / f"{prog_name}.spec"
-    if spec_file.exists():
-        cmd = ["python", "-m", "PyInstaller", "--clean", f"{prog_name}.spec"]
-    else:
-        icon_files = list(current_dir.glob("*.ico"))
-        icon_param = f"--icon={icon_files[0].name}" if icon_files else ""
-        cmd = ["python", "-m", "PyInstaller", "--name", prog_name, "--onefile", "--noconsole", "--clean"]
-        if icon_param:
-            cmd.append(icon_param)
-        cmd.append(main_script)
+    if mode == "node":
+        main_script = "index.js"
+        js_files = list(current_dir.glob("*.js"))
+        if js_files:
+            if (current_dir / "index.js").exists():
+                main_script = "index.js"
+            else:
+                main_script = js_files[0].name
 
-    res = subprocess.run(cmd)
-    if res.returncode != 0:
-        print("[ERRO] Falha ao compilar com PyInstaller!")
-        input("Pressione Enter para sair...")
-        sys.exit(1)
+        print(f"  Tipo: JavaScript / Node.js")
+        print(f"  Script principal: {main_script}")
+        print(f"  Executavel: {prog_name}.exe")
+        print("==========================================")
 
-    print("[4/4] Copiando e limpando arquivos temporarios...")
-    dist_exe = current_dir / "dist" / f"{prog_name}.exe"
-    target_exe = current_dir / f"{prog_name}.exe"
+        resp = input("Deseja continuar? [S / n / X (Sair)]: ").strip().lower()
+        if resp == 'x':
+            print("Operacao cancelada.")
+            sys.exit(0)
+        elif resp == 'n':
+            new_script = input("Digite o nome do script .js principal: ").strip()
+            if new_script:
+                main_script = new_script
 
-    if dist_exe.exists():
-        if target_exe.exists():
-            try:
-                target_exe.unlink()
-            except Exception:
-                pass
-        import shutil
-        shutil.copy(str(dist_exe), str(target_exe))
+        print("\n[1/3] Verificando Node.js e npm...")
+        try:
+            subprocess.run(["node", "--version"], check=True, capture_output=True)
+            subprocess.run(["npm", "--version"], check=True, capture_output=True)
+        except Exception:
+            print("[ERRO] Node.js ou npm nao encontrados!")
+            input("Pressione Enter para sair...")
+            sys.exit(1)
 
-        # Limpar build e dist
-        for folder in ["build", "dist"]:
-            folder_path = current_dir / folder
-            if folder_path.exists():
-                shutil.rmtree(folder_path, ignore_errors=True)
+        print("[2/3] Instalando dependencias do Node (npm install)...")
+        if (current_dir / "package.json").exists():
+            subprocess.run(["npm", "install"], capture_output=True)
+
+        print("[3/3] Compilando executavel Node.js com pkg...")
+        cmd = ["npx", "pkg", main_script, "--target", "node20-win-x64", "--output", f"{prog_name}.exe"]
+        res = subprocess.run(cmd)
+
+        if res.returncode != 0:
+            cmd = ["npx", "pkg", main_script, "--output", f"{prog_name}.exe"]
+            res = subprocess.run(cmd)
+
+        if res.returncode != 0:
+            print("[ERRO] Falha ao compilar com pkg!")
+            input("Pressione Enter para sair...")
+            sys.exit(1)
 
         print()
         print("==========================================")
         print(f" SUCESSO! Executavel gerado: {prog_name}.exe")
         print("==========================================")
+
     else:
-        print()
-        print("[ERRO] O executavel nao foi encontrado em dist\\")
+        main_script = ""
+        all_dgp_files = list(current_dir.glob("*_dgp.py")) + list(current_dir.glob("**/*_dgp.py"))
+        dgp_files = [f for f in all_dgp_files if f.resolve() != Path(__file__).resolve()]
+        if dgp_files:
+            main_script = str(dgp_files[0].relative_to(current_dir))
+        else:
+            py_files = [f for f in current_dir.glob("*.py") if f.resolve() != Path(__file__).resolve()]
+            if py_files:
+                main_script = py_files[0].name
+            else:
+                main_script = "main.py"
+
+        print(f"  Tipo: Python (PyInstaller)")
+        print(f"  Script principal: {main_script}")
+        print(f"  Executavel: {prog_name}.exe")
+        print("==========================================")
+
+        resp = input("Deseja continuar? [S / n / X (Sair)]: ").strip().lower()
+        if resp == 'x':
+            print("Operacao cancelada.")
+            sys.exit(0)
+        elif resp == 'n':
+            new_script = input("Digite o novo nome do script principal: ").strip()
+            if new_script:
+                main_script = new_script
+
+        print("\n[1/4] Verificando Python e ferramentas...")
+        try:
+            subprocess.run(["python", "--version"], check=True, capture_output=True)
+        except Exception:
+            print("[ERRO] Python nao encontrado!")
+            input("Pressione Enter para sair...")
+            sys.exit(1)
+
+        subprocess.run(["python", -m, "pip", "install", "--upgrade", "pip"], capture_output=True)
+        subprocess.run(["python", -m, "pip", "install", "pyinstaller", "PySide6"], capture_output=True)
+
+        print("[2/4] Verificando dependencias (requirements.txt)...")
+        req_file = current_dir / "requirements.txt"
+        if req_file.exists():
+            print("Instalando dependencias...")
+            subprocess.run(["python", -m, "pip", "install", "-r", "requirements.txt"], capture_output=True)
+
+        print("[3/4] Compilando executavel...")
+        spec_file = current_dir / f"{prog_name}.spec"
+        if spec_file.exists():
+            cmd = ["python", "-m", "PyInstaller", "--clean", f"{prog_name}.spec"]
+        else:
+            icon_files = list(current_dir.glob("*.ico"))
+            icon_param = f"--icon={icon_files[0].name}" if icon_files else ""
+            cmd = ["python", "-m", "PyInstaller", "--name", prog_name, "--onefile", "--noconsole", "--clean"]
+            if icon_param:
+                cmd.append(icon_param)
+            cmd.append(main_script)
+
+        res = subprocess.run(cmd)
+        if res.returncode != 0:
+            print("[ERRO] Falha ao compilar com PyInstaller!")
+            input("Pressione Enter para sair...")
+            sys.exit(1)
+
+        print("[4/4] Copiando e limpando arquivos temporarios...")
+        dist_exe = current_dir / "dist" / f"{prog_name}.exe"
+        target_exe = current_dir / f"{prog_name}.exe"
+
+        if dist_exe.exists():
+            if target_exe.exists():
+                try:
+                    target_exe.unlink()
+                except Exception:
+                    pass
+            shutil.copy(str(dist_exe), str(target_exe))
+
+            for folder in ["build", "dist"]:
+                folder_path = current_dir / folder
+                if folder_path.exists():
+                    shutil.rmtree(folder_path, ignore_errors=True)
+
+            print()
+            print("==========================================")
+            print(f" SUCESSO! Executavel gerado: {prog_name}.exe")
+            print("==========================================")
+        else:
+            print()
+            print("[ERRO] O executavel nao foi encontrado em dist\\")
 
     input("Pressione Enter para continuar...")
 
