@@ -72,6 +72,10 @@ import gerar_exe_dgp
 - Via terminal (em qualquer pasta de projeto React Native, Python, etc.):
   Basta abrir o terminal na pasta desejada e digitar:
 ```bash
+gerar-exe-dgp
+```
+Ou via módulo Python:
+```bash
 python -m gerar_exe_dgp
 ```
 
@@ -117,7 +121,10 @@ if __name__ == "__main__":
 
 ### C) Exemplo de Execução CLI / Teste Integrado
 ```bash
-# Executar o pacote instalado via módulo Python
+# Executar comando CLI instalado
+gerar-exe-dgp
+
+# Ou via módulo Python
 python -m gerar_exe_dgp
 
 # Instalar ou atualizar diretamente do GitHub

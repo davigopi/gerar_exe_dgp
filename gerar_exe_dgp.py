@@ -163,7 +163,15 @@ def main():
                     target_exe.unlink()
                 except Exception:
                     pass
-            shutil.copy(str(dist_exe), str(target_exe))
+            
+            try:
+                shutil.copy(str(dist_exe), str(target_exe))
+            except PermissionError:
+                print(f"\n[ERRO] Permissao negada ao substituir '{prog_name}.exe'.")
+                print(f"O arquivo '{prog_name}.exe' esta em execucao ou aberto no momento.")
+                print("Feche a aplicacao e execute novamente.")
+                input("Pressione Enter para sair...")
+                sys.exit(1)
 
             for folder in ["build", "dist"]:
                 folder_path = current_dir / folder
