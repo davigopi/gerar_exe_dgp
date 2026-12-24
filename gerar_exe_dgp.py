@@ -19,6 +19,7 @@ def main():
 
     has_python = list(current_dir.glob("*.py"))
     has_node = (current_dir / "package.json").exists() or list(current_dir.glob("*.js"))
+    has_gui_or_spec = (current_dir / "gui.py").exists() or bool(list(current_dir.glob("*.spec")))
 
     print("==========================================")
     print(f"   GERADOR AUTOMATICO DE EXECUTAVEL")
@@ -29,9 +30,17 @@ def main():
     if has_python and has_node:
         print(" [1] Python (PyInstaller)")
         print(" [2] JavaScript / Node.js (pkg)")
-        escolha = input("Escolha o tipo de projeto para gerar o .exe [1/2] (Padrao: 1): ").strip()
-        if escolha == "2":
-            mode = "node"
+        if has_gui_or_spec:
+            print(" [INFO] Detectado 'gui.py' ou arquivo .spec. Aplicacao Python identificada (com backend Node em segundo plano).")
+            escolha = input("Escolha o tipo de projeto para gerar o .exe [1/2] (Padrao: 1 [Python]): ").strip()
+            if escolha == "2":
+                mode = "node"
+            else:
+                mode = "python"
+        else:
+            escolha = input("Escolha o tipo de projeto para gerar o .exe [1/2] (Padrao: 1): ").strip()
+            if escolha == "2":
+                mode = "node"
     elif has_node and not has_python:
         mode = "node"
     else:
@@ -60,7 +69,7 @@ def main():
             if new_script:
                 main_script = new_script
 
-        print("\n[1/3] Verificando Node.js e npm...")
+        print("\n[1/3] Verificando Node.js, npm e ferramentas...")
         try:
             subprocess.run(["node", "--version"], check=True, capture_output=True)
             subprocess.run(["npm", "--version"], check=True, capture_output=True)
@@ -69,7 +78,12 @@ def main():
             input("Pressione Enter para sair...")
             sys.exit(1)
 
-        print("[2/3] Instalando dependencias do Node (npm install)...")
+        print("[2/3] Instalando dependencias do Node (npm install e pkg)...")
+        pkg_check = subprocess.run(["npx", "pkg", "--version"], capture_output=True)
+        if pkg_check.returncode != 0:
+            print("Instalando 'pkg' globalmente...")
+            subprocess.run(["npm", "install", "-g", "pkg"], capture_output=True)
+
         if (current_dir / "package.json").exists():
             subprocess.run(["npm", "install"], capture_output=True)
 
@@ -93,16 +107,19 @@ def main():
 
     else:
         main_script = ""
-        all_dgp_files = list(current_dir.glob("*_dgp.py")) + list(current_dir.glob("**/*_dgp.py"))
-        dgp_files = [f for f in all_dgp_files if f.resolve() != Path(__file__).resolve()]
-        if dgp_files:
-            main_script = str(dgp_files[0].relative_to(current_dir))
+        if (current_dir / "gui.py").exists():
+            main_script = "gui.py"
         else:
-            py_files = [f for f in current_dir.glob("*.py") if f.resolve() != Path(__file__).resolve()]
-            if py_files:
-                main_script = py_files[0].name
+            all_dgp_files = list(current_dir.glob("*_dgp.py")) + list(current_dir.glob("**/*_dgp.py"))
+            dgp_files = [f for f in all_dgp_files if f.resolve() != Path(__file__).resolve()]
+            if dgp_files:
+                main_script = str(dgp_files[0].relative_to(current_dir))
             else:
-                main_script = "main.py"
+                py_files = [f for f in current_dir.glob("*.py") if f.resolve() != Path(__file__).resolve()]
+                if py_files:
+                    main_script = py_files[0].name
+                else:
+                    main_script = "main.py"
 
         print(f"  Tipo: Python (PyInstaller)")
         print(f"  Script principal: {main_script}")
