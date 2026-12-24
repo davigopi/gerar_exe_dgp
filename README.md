@@ -69,7 +69,7 @@ from gerar_exe_dgp import gerar_exe_dgp
 ```python
 import gerar_exe_dgp
 ```
-- Via terminal (em qualquer pasta de projeto React Native, Python, etc.):
+- Via terminal (em qualquer pasta de projeto React Native, Python, etc., após instalar com `pip install`):
   Basta abrir o terminal na pasta desejada e digitar:
 ```bash
 gerar-exe-dgp
@@ -77,6 +77,10 @@ gerar-exe-dgp
 Ou via módulo Python:
 ```bash
 python -m gerar_exe_dgp
+```
+- Sem instalar (executando diretamente o script por caminho absoluto ou relativo):
+```bash
+python C:\administrador\script_automacao\gerar_exe_dgp\gerar_exe_dgp.py
 ```
 
 ---------------------------------------------------------
