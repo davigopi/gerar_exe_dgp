@@ -82,6 +82,10 @@ python -m gerar_exe_dgp
 ```bash
 python C:\administrador\script_automacao\gerar_exe_dgp\gerar_exe_dgp.py
 ```
+Ou usando caminho relativo (se estiver na pasta irmã):
+```bash
+python ..\gerar_exe_dgp\gerar_exe_dgp.py
+```
 
 ---------------------------------------------------------
 ## CÓDIGO gerar_exe_dgp
